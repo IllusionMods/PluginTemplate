@@ -1,0 +1,13 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<TargetFramework>net35</TargetFramework>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="IllusionLibs.Koikatu.AllPackages" Version="*" />
+		<PackageReference Include="IllusionModdingAPI.KKAPI" Version="*" />
+	</ItemGroup>
+
+	<Import Project="..\Shared_KK-KKS\Shared_KK-KKS.projitems" Label="Shared" />
+	<Import Project="..\Shared\Shared.projitems" Label="Shared" />
+</Project>

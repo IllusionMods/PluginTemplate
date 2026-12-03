@@ -1,0 +1,125 @@
+<Project>
+	<PropertyGroup>
+		<!-- 
+			Version of the plugin. Must be in form <major>.<minor>.<build>.<revision>.
+			Major and minor versions are mandatory, but build and revision can be left unspecified.
+			This is the master version, only change this one.
+		-->
+		<Version>0.1</Version>
+
+		<!-- Sets the 'Company' field on the dll file -->
+		<Authors>https://github.com/IllusionMods/PluginTemplate</Authors>
+		<!-- Sets the 'Copyright' field on the dll file -->
+		<Copyright>Copyright ??? © 20??</Copyright>
+		<!-- Sets the 'Product name' field on the dll file -->
+		<Product>ExamplePlugin</Product>
+		<!-- Sets the 'File description' field on the dll file -->
+		<AssemblyTitle>Describe what your plugin does here</AssemblyTitle>
+
+		<RootNamespace>ExamplePlugin</RootNamespace>
+
+		<!-- Oupput .dll plugin files -->
+		<OutputType>Library</OutputType>
+		<!-- Needed by many of the nuget packages that include publicized assemblies -->
+		<AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+
+		<!-- Build to a bin folder in the repo root (next to the src folder, not inside it) -->
+		<OutputPath>..\..\bin\$(MSBuildProjectName)\</OutputPath>
+		<AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+
+		<!-- Make building the same code twice result in the same binary -->
+		<Deterministic>true</Deterministic>
+		<!-- Best to always include debug symbols in case a plugin has to be debugged live - added size is miniscule -->
+		<DebugSymbols>true</DebugSymbols>
+		<DebugType>embedded</DebugType>
+		<FileAlignment>512</FileAlignment>
+	</PropertyGroup>
+
+	<PropertyGroup Condition=" '$(Configuration)' == 'Release' ">
+		<Optimize>true</Optimize>
+		<!-- Uncomment if you want to produce a xmldocs .xml file for each .dll - useful if you expect other plugins to reference your plugin -->
+		<!--<GenerateDocumentationFile>True</GenerateDocumentationFile>-->
+	</PropertyGroup>
+
+	<ItemGroup Condition="'$(Configuration)' == 'Debug'">
+		<!-- Include these packages in all projects on Debug builds -->
+		<PackageReference Include="Microsoft.Unity.Analyzers" Version="1.*" />
+	</ItemGroup>
+
+	<PropertyGroup Condition="'$(MSBuildProjectName.IndexOf(_))' != '-1'">
+		<!-- Add constants based on the project name e.g. KK-KKS.Fix_DynamicBones -> KK;KKS;Fix;DynamicBones -->
+		<DefineConstants>$(MSBuildProjectName.Replace('.',';').Replace('-',';').Replace('_',';'))</DefineConstants>
+	</PropertyGroup>
+
+	<!-- Include license and readme in all builds -->
+	<ItemGroup>
+		<None Include="..\..\LICENSE" Link="LICENSE" Visible="false">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+		</None>
+		<None Include="..\..\README.md" Link="README.md" Visible="false">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+		</None>
+	</ItemGroup>
+
+	<!-- Remove unnecessary .deps.json files from builds - they are not used for plugins -->
+	<Target Name="PostBuild" AfterTargets="PostBuildEvent">
+		<Delete Files="$(OutputPath)\$(MSBuildProjectName).deps.json" />
+	</Target>
+
+	<Target Name="SkipAllRefs" AfterTargets="ResolveReferences">
+		<!-- 
+			SkipAllRefs will prevent any referenced dlls from being copied to the output directory - only your own plugin .dll and content will be copied.
+			This makes sure you don't include unnecessary files by mistake, but prevents you from including anything from other packages on purpose.
+			
+			If you need to include a dll from a PackageReference, you need to comment this Target out and modify all
+			PackageReferences to include PrivateAssets="all" so that they are not copied to the output directory. Here's an example:
+			
+			<PackageReference Include="PackageName" Version="1.2.3">
+			  <IncludeAssets>compile</IncludeAssets>
+			  <PrivateAssets>all</PrivateAssets>
+			</PackageReference>
+		-->
+		<ItemGroup>
+			<ReferenceCopyLocalPaths Remove="@(ReferenceCopyLocalPaths)" />
+		</ItemGroup>
+	</Target>
+
+	<!-- Create a release zip file after successful Release build (in the bin folder) -->
+	<Target Name="CreateReleaseZip" AfterTargets="Build" Condition="'$(Configuration)' == 'Release'">
+		<PropertyGroup>
+			<CopyDir>$(OutputPath)\..\TEMP_COPY_$(AssemblyName)</CopyDir>
+		</PropertyGroup>
+		<ItemGroup>
+			<BuildFiles Include="$(OutputPath)\**\*" Exclude="**\*.tmp"/>
+		</ItemGroup>
+
+		<RemoveDir Directories="$(CopyDir)" />
+		<Copy DestinationFolder="$(CopyDir)\BepInEx\plugins\$(Product)\%(RecursiveDir)" SourceFiles="@(BuildFiles)" />
+		<!-- https://learn.microsoft.com/en-us/visualstudio/msbuild/zipdirectory-task?view=vs-2022 -->
+		<ZipDirectory SourceDirectory="$(CopyDir)" DestinationFile="$(OutputPath)\..\$(AssemblyName)_v$(Version).zip" Overwrite="true" />
+		<RemoveDir Directories="$(CopyDir)" />
+	</Target>
+
+	<!-- Allow using of the build properties defined above in the code itself -->
+	<Target Name="AddGeneratedConstantsFile" BeforeTargets="BeforeCompile;CoreCompile" Inputs="$(MSBuildAllProjects)" Outputs="$(IntermediateOutputPath)GeneratedConstantsFile.cs">
+		<PropertyGroup>
+			<GeneratedText>
+				<![CDATA[namespace $(RootNamespace) {
+    internal static class Constants {
+        public const string Version = "$(Version)"%3B
+        public const string Name = "$(Product)"%3B
+        public const string Description = "$(AssemblyTitle)"%3B
+        public const string Website = "$(Authors)"%3B
+        public const string Copyright = "$(Copyright)"%3B
+    }
+}]]>
+			</GeneratedText>
+			<GeneratedFilePath>$(IntermediateOutputPath)GeneratedConstantsFile.cs</GeneratedFilePath>
+		</PropertyGroup>
+		<ItemGroup>
+			<Compile Include="$(GeneratedFilePath)" />
+			<FileWrites Include="$(GeneratedFilePath)" />
+		</ItemGroup>
+		<WriteLinesToFile Lines="$(GeneratedText)" File="$(GeneratedFilePath)" WriteOnlyWhenDifferent="true" Overwrite="true" />
+	</Target>
+</Project>
