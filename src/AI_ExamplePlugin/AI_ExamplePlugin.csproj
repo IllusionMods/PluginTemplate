@@ -1,0 +1,13 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<TargetFramework>net46</TargetFramework>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="IllusionLibs.AIGirl.AllPackages" Version="*" />
+		<PackageReference Include="IllusionModdingAPI.AIAPI" Version="*" />
+	</ItemGroup>
+
+	<Import Project="..\Shared\Shared.projitems" Label="Shared" />
+	<Import Project="..\Shared_AI-HS2\Shared_AI-HS2.projitems" Label="Shared" />
+</Project>
